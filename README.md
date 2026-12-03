@@ -2,13 +2,19 @@
 
 # Calcpace [![Gem Version](https://badge.fury.io/rb/calcpace.svg)](https://badge.fury.io/rb/calcpace)
 
+<p align="center">
+  <a href="https://calcpace.app"><img src="https://img.shields.io/badge/Web-calcpace.app-059669?style=for-the-badge" alt="Web: calcpace.app"></a>
+  <a href="https://play.google.com/store/apps/details?id=app.calcpace.twa"><img src="https://img.shields.io/badge/Android-Google_Play-059669?style=for-the-badge&logo=googleplay&logoColor=white" alt="Android: Google Play"></a>
+  <a href="https://apps.apple.com/app/id6830177474"><img src="https://img.shields.io/badge/iPhone-App_Store-059669?style=for-the-badge&logo=appstore&logoColor=white" alt="iPhone: App Store"></a>
+</p>
+
 A Ruby gem for runners: pace, time, and distance calculations, unit conversions, race predictions (including personalized ones), GPS track analysis with grade-adjusted pace, heat, humidity and altitude adjustments, age grading, VO2max estimation and norms, and training zones.
 
 - **Built on published models:** Riegel, Cameron, Daniels & Gilbert, El Helou, Minetti, FRIEND and the 2025 age-grading tables. The guide names the source behind each number and says where the published data ends and an extrapolation begins.
 - **Checked:** the single-line examples in this README and in the [usage guide](https://github.com/0jonjo/calcpace/blob/main/docs/USAGE.md) run in the test suite against the real code.
 - **No runtime dependencies.** Ruby >= 3.3.
 
-> **See it in action:** [calcpace.app](https://calcpace.app) — free running calculators, race predictors and a training log in 16 languages, all powered by this gem. Also on Android: [Google Play](https://play.google.com/store/apps/details?id=app.calcpace.twa).
+> **See it in action:** [calcpace.app](https://calcpace.app) — free running calculators, race predictors and a training log in 16 languages, all powered by this gem. Also on [Android](https://play.google.com/store/apps/details?id=app.calcpace.twa) and [iPhone](https://apps.apple.com/app/id6830177474).
 
 ## Installation
 
