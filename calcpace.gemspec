@@ -19,6 +19,7 @@ Gem::Specification.new do |spec|
                        'with FRIEND age/sex norms, and personalized training zones ' \
                        '(Daniels paces & Karvonen heart-rate zones).'
   spec.homepage      = 'https://github.com/0jonjo/calcpace'
+  spec.metadata['homepage_uri'] = 'https://calcpace.app'
   spec.metadata['source_code_uri'] = spec.homepage
   spec.license = 'MIT'
   spec.required_ruby_version = '>= 3.3.0'
