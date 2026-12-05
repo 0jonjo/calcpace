@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-05
+
+### Changed
+- Gem metadata now points `homepage_uri` to https://calcpace.app, the web
+  app built on this gem, so RubyGems links to it. Source, changelog, and
+  documentation links are unchanged.
+- Development dependency bump: rubocop 1.93. No library code changes.
+
 ## [2.1.1] - 2026-11-20
 
 ### Changed
@@ -1030,7 +1038,8 @@ predictors are untouched.
 
 See git history for changes in earlier versions.
 
-[Unreleased]: https://github.com/0jonjo/calcpace/compare/v2.1.1...HEAD
+[Unreleased]: https://github.com/0jonjo/calcpace/compare/v2.1.2...HEAD
+[2.1.2]: https://github.com/0jonjo/calcpace/compare/v2.1.1...v2.1.2
 [2.1.1]: https://github.com/0jonjo/calcpace/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/0jonjo/calcpace/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/0jonjo/calcpace/compare/v1.18.1...v2.0.0
