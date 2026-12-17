@@ -3,9 +3,9 @@
 # Calcpace [![Gem Version](https://badge.fury.io/rb/calcpace.svg)](https://badge.fury.io/rb/calcpace)
 
 <p align="center">
-  <a href="https://calcpace.app"><img src="https://img.shields.io/badge/Web-calcpace.app-059669?style=for-the-badge" alt="Web: calcpace.app"></a>
-  <a href="https://play.google.com/store/apps/details?id=app.calcpace.twa"><img src="https://img.shields.io/badge/Android-Google_Play-059669?style=for-the-badge&logo=googleplay&logoColor=white" alt="Android: Google Play"></a>
-  <a href="https://apps.apple.com/app/id6830177474"><img src="https://img.shields.io/badge/iPhone-App_Store-059669?style=for-the-badge&logo=appstore&logoColor=white" alt="iPhone: App Store"></a>
+  <a href="https://apps.apple.com/app/id6830177474"><img src="https://raw.githubusercontent.com/0jonjo/calcpace/main/docs/badges/app-store.svg" alt="Download on the App Store" height="48"></a>
+  <a href="https://play.google.com/store/apps/details?id=app.calcpace.twa"><img src="https://raw.githubusercontent.com/0jonjo/calcpace/main/docs/badges/google-play.png" alt="Get it on Google Play" height="48"></a>
+  <a href="https://calcpace.app"><img src="https://raw.githubusercontent.com/0jonjo/calcpace/main/docs/badges/web.png" alt="Use it on the web at calcpace.app" height="48"></a>
 </p>
 
 A Ruby gem for runners: pace, time, and distance calculations, unit conversions, race predictions (including personalized ones), GPS track analysis with grade-adjusted pace, heat, humidity and altitude adjustments, age grading, VO2max estimation and norms, and training zones.
