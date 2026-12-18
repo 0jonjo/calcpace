@@ -3,7 +3,7 @@
 # Calcpace [![Gem Version](https://badge.fury.io/rb/calcpace.svg)](https://badge.fury.io/rb/calcpace)
 
 <p align="center">
-  <a href="https://apps.apple.com/app/id6830177474"><img src="https://raw.githubusercontent.com/0jonjo/calcpace/main/docs/badges/app-store.svg" alt="Download on the App Store" height="48"></a>
+  <a href="https://apps.apple.com/app/id6830177474"><img src="https://raw.githubusercontent.com/0jonjo/calcpace/main/docs/badges/app-store.png" alt="Download on the App Store" height="48"></a>
   <a href="https://play.google.com/store/apps/details?id=app.calcpace.twa"><img src="https://raw.githubusercontent.com/0jonjo/calcpace/main/docs/badges/google-play.png" alt="Get it on Google Play" height="48"></a>
   <a href="https://calcpace.app"><img src="https://raw.githubusercontent.com/0jonjo/calcpace/main/docs/badges/web.png" alt="Use it on the web at calcpace.app" height="48"></a>
 </p>
