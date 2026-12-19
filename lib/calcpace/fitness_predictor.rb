@@ -86,6 +86,16 @@ module FitnessPredictor
   # @param races [Array<String, Symbol>, nil] race names to report
   #   (default: 5k, 10k, half marathon, marathon)
   # @param unit [Symbol] unit of the returned paces — :km (default) or :mi
+  # @param known_times [Hash{String, Symbol => Numeric, String}, nil] times the
+  #   runner has already run, race name => seconds or 'HH:MM:SS'. A prediction
+  #   never comes out slower than a time already run over the same race: what
+  #   the runner did is evidence the formula cannot overrule, and a prediction
+  #   slower than it reads as an error. Pass only recent times (the caller picks
+  #   the window), so an old best stops holding the prediction up on its own.
+  #   Keys are matched to the races requested after the same normalisation
+  #   ('5K', :'5k' and '5k' are one race); a key naming no requested race is ignored.
+  #   With known_times, every entry also carries known_time_used: true when the
+  #   known time replaced the prediction
   # @return [Hash{String => Hash}] race name => { time: seconds,
   #   time_clock: 'HH:MM:SS', pace: seconds per unit, pace_clock: 'HH:MM:SS' }
   # @raise [ArgumentError] if a race name is not recognized or vo2max is out of range
@@ -96,27 +106,50 @@ module FitnessPredictor
   #   calc.race_times_from_vo2max(50)['10k']
   #   #=> { time: 2479.6, time_clock: '00:41:19', pace: 247.96, pace_clock: '00:04:07' }
   #   calc.race_times_from_vo2max(50, races: %w[5k 10mile], unit: :mi)
-  def race_times_from_vo2max(vo2max, races: nil, unit: :km)
+  #   calc.race_times_from_vo2max(36.8, races: %w[5k], known_times: { '5k' => 1500 })['5k'][:time] #=> 1500.0
+  def race_times_from_vo2max(vo2max, races: nil, unit: :km, known_times: nil)
     meters = pace_unit_meters(unit)
     validated_vo2max(vo2max)
+    known = normalized_known_times(known_times)
 
     Array(races || DEFAULT_RACES).to_h do |race|
-      [normalize_race_key(race), race_time_entry(vo2max, race, meters)]
+      key = normalize_race_key(race)
+      entry = race_time_entry(vo2max, race, meters, known && known[key])
+      [key, known ? entry : entry.except(:known_time_used)]
     end
   end
 
   private
 
-  def race_time_entry(vo2max, race, meters)
-    seconds = predict_time_from_vo2max(vo2max, race)
+  def race_time_entry(vo2max, race, meters, known_time)
+    predicted = predict_time_from_vo2max(vo2max, race)
+    seconds = known_time && known_time < predicted ? known_time : predicted
     pace = (seconds / (race_distance(race) * Converter::Distance::KM_TO_METERS / meters)).round(2)
 
     {
       time: seconds,
       time_clock: convert_to_clocktime(seconds),
       pace: pace,
-      pace_clock: convert_to_clocktime(pace)
+      pace_clock: convert_to_clocktime(pace),
+      known_time_used: seconds != predicted
     }
+  end
+
+  # race key => seconds, or nil when no known times were given
+  def normalized_known_times(known_times)
+    return nil if known_times.nil?
+    raise ArgumentError, 'known_times must be a Hash of race => time' unless known_times.is_a?(Hash)
+
+    known_times.to_h do |race, time|
+      race_distance(race) # an unknown race raises here
+      [normalize_race_key(race), known_time_seconds(time)]
+    end
+  end
+
+  def known_time_seconds(time)
+    seconds = time.is_a?(Numeric) ? time.to_f : convert_to_seconds(time.to_s).to_f
+    check_positive(seconds, 'Known time')
+    seconds
   end
 
   # Same distance semantics as TrainingZones#training_paces_from_race: numeric

@@ -166,4 +166,31 @@ class TestFitnessPredictor < CalcpaceTest
     # day prefix must be an integer, not a leaked Float
     assert_match(/\A\d+ \d{2}:\d{2}:\d{2}\z/, @calc.predict_time_from_vo2max_clock(10, '100k'))
   end
+
+  # --- known times (a prediction never slower than a time already run) ---
+  def test_known_time_faster_than_the_prediction_wins
+    times = @calc.race_times_from_vo2max(36.8, races: %w[5k 10k], known_times: { '5k' => 1500 })
+
+    assert_in_delta 1500.0, times['5k'][:time]
+    assert_equal 300.0, times['5k'][:pace]
+    assert times['5k'][:known_time_used]
+    refute times['10k'][:known_time_used]
+  end
+
+  def test_known_time_slower_than_the_prediction_is_ignored
+    times = @calc.race_times_from_vo2max(36.8, races: %w[5k], known_times: { '5k' => '00:28:00' })
+
+    refute times['5k'][:known_time_used]
+    assert_in_delta @calc.predict_time_from_vo2max(36.8, '5k'), times['5k'][:time]
+  end
+
+  def test_without_known_times_the_entry_is_unchanged
+    refute_includes @calc.race_times_from_vo2max(36.8)['5k'].keys, :known_time_used
+  end
+
+  def test_known_times_must_name_a_race_and_a_positive_time
+    assert_raises(ArgumentError) { @calc.race_times_from_vo2max(36.8, known_times: { 'ironman' => 1500 }) }
+    assert_raises(Calcpace::NonPositiveInputError) { @calc.race_times_from_vo2max(36.8, known_times: { '5k' => 0 }) }
+    assert_raises(ArgumentError) { @calc.race_times_from_vo2max(36.8, known_times: [1500]) }
+  end
 end

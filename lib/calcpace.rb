@@ -5,10 +5,12 @@ require_relative 'calcpace/errors'
 require_relative 'calcpace/calculator'
 require_relative 'calcpace/cameron_predictor'
 require_relative 'calcpace/age_grading'
+require_relative 'calcpace/best_effort'
 require_relative 'calcpace/environmental_adjuster'
 require_relative 'calcpace/checker'
 require_relative 'calcpace/converter'
 require_relative 'calcpace/converter_chain'
+require_relative 'calcpace/current_fitness'
 require_relative 'calcpace/fitness_predictor'
 require_relative 'calcpace/grade_adjusted_pace'
 require_relative 'calcpace/lap_analyzer'
@@ -16,6 +18,7 @@ require_relative 'calcpace/pace_calculator'
 require_relative 'calcpace/pace_converter'
 require_relative 'calcpace/personalized_predictor'
 require_relative 'calcpace/race_predictor'
+require_relative 'calcpace/race_readiness'
 require_relative 'calcpace/race_splits'
 require_relative 'calcpace/stride_calculator'
 require_relative 'calcpace/track_calculator'
@@ -47,12 +50,14 @@ require_relative 'calcpace/vo2max_norms'
 # @see https://github.com/0jonjo/calcpace
 class Calcpace
   include AgeGrading
+  include BestEffort
   include EnvironmentalAdjuster
   include Calculator
   include CameronPredictor
   include Checker
   include Converter
   include ConverterChain
+  include CurrentFitness
   include FitnessPredictor
   include GradeAdjustedPace
   include LapAnalyzer
@@ -60,6 +65,7 @@ class Calcpace
   include PaceConverter
   include PersonalizedPredictor
   include RacePredictor
+  include RaceReadiness
   include RaceSplits
   include StrideCalculator
   include TrackCalculator

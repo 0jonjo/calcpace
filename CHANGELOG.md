@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-19
+
+### Added
+- **`best_effort`** (new `BestEffort` module) — the fastest continuous stretch
+  of 5, 3 or 2 km inside a recorded run (time and distance series, optional
+  cadence), the one worth the highest VO2max. A stretch lasts at least 6
+  minutes, holds at most about a minute of walking (under 140 steps/min, or
+  without cadence a moving speed under 1.9 m/s; per-leg cadence is doubled;
+  a stop is a pause, not a walk) and is refused when it contains a GPS jump.
+  **`best_time_for_distance`** gives the fastest time over a distance, walking
+  included.
+- **`current_fitness`** (new `CurrentFitness` module) — one fitness number from
+  the best evidence: the best of the non-race runs stands alone only when it is
+  confirmed and within 15% of the second, otherwise the best two are averaged;
+  a race at least as high sets the number and a lower one never pulls it down; a fallback
+  is returned as a floor. **`effort_confirmed_by_heart_rate?`** confirms a hard
+  effort at 88% of maximum heart rate.
+- **`race_readiness`** (new `RaceReadiness` module) — whether a race prediction
+  is worth showing given the longest recent run: the marathon is hidden under
+  18 km and noted under 30 km; the half and 10 miles are noted under 15 and
+  11 km.
+- **`known_times:`** in `race_times_from_vo2max` — a prediction never comes out
+  slower than a time already run over the same race; entries then carry
+  `known_time_used`. Without it, the entries are unchanged.
+
 ## [2.1.2] - 2026-12-05
 
 ### Changed
@@ -1038,7 +1063,8 @@ predictors are untouched.
 
 See git history for changes in earlier versions.
 
-[Unreleased]: https://github.com/0jonjo/calcpace/compare/v2.1.2...HEAD
+[Unreleased]: https://github.com/0jonjo/calcpace/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/0jonjo/calcpace/compare/v2.1.2...v2.2.0
 [2.1.2]: https://github.com/0jonjo/calcpace/compare/v2.1.1...v2.1.2
 [2.1.1]: https://github.com/0jonjo/calcpace/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/0jonjo/calcpace/compare/v2.0.0...v2.1.0
