@@ -77,13 +77,12 @@ module BestEffort
   # a GPS jump: nothing covers ground in no time, and a few metres is rounding.
   ZERO_TIME_JUMP_M = 10
 
-  # FIT files and Strava count the steps of one foot: running reads 75–95. A
+  # FIT files and Strava count the steps of one foot: running reads 75–105. A
   # recording whose median cadence is under this, and whose median moving speed
-  # is a running speed, holds per-leg values and is doubled. Walking sits at
-  # 100–130 steps a minute counted on both feet, so it is never doubled by the
-  # cadence alone, and a slow walk counted per leg is not doubled either, as its
-  # speed is a walking one.
-  PER_LEG_CADENCE_CEILING = 100
+  # is a running speed, holds per-leg values and is doubled. Walking (100–130
+  # steps a minute on both feet, or about half that per leg) is not doubled,
+  # because its speed is a walking one.
+  PER_LEG_CADENCE_CEILING = 110
 
   # Finds the best continuous effort inside a recorded run
   #

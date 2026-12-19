@@ -99,6 +99,13 @@ class TestBestEffort < CalcpaceTest
     assert_in_delta 1000.0, effort.seconds, 0.1
   end
 
+  def test_high_per_leg_cadence_is_doubled
+    time = (0..1300).to_a
+    effort = @calc.best_effort(time: time, distance: time.map { |s| s * 4.0 }, cadence: time.map { 102 })
+
+    assert_equal 5000, effort.distance_m
+  end
+
   def test_walking_at_an_ordinary_cadence_is_not_doubled
     time = (0..4000).to_a
 

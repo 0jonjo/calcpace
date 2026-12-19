@@ -137,6 +137,7 @@ module FitnessPredictor
   end
 
   # race distance => fastest known seconds, or nil when no known times were given.
+  # A known time is trusted as given: no check that it is humanly possible.
   # Races are matched by distance, so '5k', :'5K' and 5 are one race; a nil
   # time (no time over that distance yet) is skipped.
   def normalized_known_times(known_times)
@@ -145,7 +146,7 @@ module FitnessPredictor
 
     known_times.each_with_object({}) do |(race, time), fastest|
       key = known_time_key(race) # an unknown race raises here
-      next if time.nil?
+      next if time.nil? || time == false
 
       seconds = known_time_seconds(time)
       fastest[key] = [fastest[key], seconds].compact.min

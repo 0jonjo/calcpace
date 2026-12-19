@@ -40,13 +40,15 @@ module RaceReadiness
   # Grades a race prediction by the runner's longest recent run
   #
   # @param race [String, Symbol, Numeric] a race name from
-  #   PaceCalculator::RACE_DISTANCES, or its exact distance in km
+  #   PaceCalculator::RACE_DISTANCES, or a distance in km (number or numeric
+  #   string). A distance is graded by the shortest rule race it does not exceed
+  #   (15 km by the 10 miles rule, 30 km by the marathon's), with 0.2 km of slack
+  #   so 21.1 and 42.2 read as the half and the marathon
   # @param longest_run [Numeric] the longest recent run, in distance_unit (0 when none)
   # @param distance_unit [Symbol] :km (default) or :mi
   # @return [Symbol] :ready, :noted or :hidden
-  # @raise [ArgumentError] if the race is unknown, a distance matches no race, the
-  #   race is longer than the marathon, or longest_run is not a finite number
-  #   (no rule for ultras), or if longest_run is negative or not a number
+  # @raise [ArgumentError] if the race is unknown or longer than the marathon (no
+  #   rule for ultras), or if longest_run is negative or not a finite number
   # @raise [Calcpace::UnsupportedUnitError] if distance_unit is not :km or :mi
   #
   # @example
@@ -55,13 +57,11 @@ module RaceReadiness
   #   calc.race_readiness('half_marathon', 15.0) #=> :ready
   #   calc.race_readiness('10k', 0)              #=> :ready
   def race_readiness(race, longest_run, distance_unit: :km)
-    key = readiness_key(race)
+    race_km = readiness_race_km(race)
     longest_km = longest_run_km(longest_run, distance_unit)
-    return :ready if known_race_km(race, key) <= NO_LONG_RUN_NEEDED_KM
+    return :ready if race_km <= NO_LONG_RUN_NEEDED_KM
 
-    thresholds = RACE_READINESS_KM.fetch(key) do
-      raise ArgumentError, "No readiness rule for #{race}: races up to the marathon only"
-    end
+    thresholds = readiness_thresholds(race, race_km)
     return :hidden if longest_km < thresholds[:shown_from]
 
     longest_km < thresholds[:ready_from] ? :noted : :ready
@@ -69,22 +69,31 @@ module RaceReadiness
 
   private
 
-  # A distance (km) is read as the named race it matches; other distances
-  # have no rule
-  def readiness_key(race)
-    numeric = race.is_a?(Numeric) ? race.to_f : nil
-    return normalize_race_key(race) unless numeric
+  # Slack (km) when a distance is matched to the rule race it does not exceed
+  RULE_SLACK_KM = 0.2
+  private_constant :RULE_SLACK_KM
 
-    PaceCalculator::RACE_DISTANCES.key(numeric) ||
-      PaceCalculator::RACE_DISTANCES.find { |_name, km| (km - numeric).abs < 0.001 }&.first ||
-      raise(ArgumentError, "No readiness rule for #{race} km: give a race name or its exact distance")
+  def readiness_race_km(race)
+    numeric = race.is_a?(Numeric) ? race.to_f : Float(race, exception: false)
+    unless numeric
+      return PaceCalculator::RACE_DISTANCES.fetch(normalize_race_key(race)) do
+        raise ArgumentError,
+              "Unknown race: #{race}. Available races: #{PaceCalculator::RACE_DISTANCES.keys.join(', ')}"
+      end
+    end
+    return numeric if numeric.finite? && numeric.positive?
+
+    raise ArgumentError, "Race distance must be a positive number (got #{race.inspect})"
   end
 
-  def known_race_km(race, key)
-    PaceCalculator::RACE_DISTANCES.fetch(key) do
-      raise ArgumentError,
-            "Unknown race: #{race}. Available races: #{PaceCalculator::RACE_DISTANCES.keys.join(', ')}"
-    end
+  # The rule of the shortest rule race the distance does not exceed
+  def readiness_thresholds(race, race_km)
+    rule = RACE_READINESS_KM.keys
+                            .sort_by { |name| PaceCalculator::RACE_DISTANCES[name] }
+                            .find { |name| race_km <= PaceCalculator::RACE_DISTANCES[name] + RULE_SLACK_KM }
+    raise ArgumentError, "No readiness rule for #{race}: races up to the marathon only" unless rule
+
+    RACE_READINESS_KM[rule]
   end
 
   def longest_run_km(longest_run, distance_unit)

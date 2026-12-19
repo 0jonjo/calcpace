@@ -29,10 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`race_readiness`** (new `RaceReadiness` module) — whether a race prediction
   is worth showing given the longest recent run: the marathon is hidden under
   18 km and noted under 30 km; the half and 10 miles are noted under 15 and
-  11 km. A race may be given by name or by its exact distance.
+  11 km. A race may be given by name or as a distance in km.
 - **`known_times:`** in `race_times_from_vo2max` — a prediction never comes out
   slower than a time already run over the same race (matched by distance;
-  the fastest counts; nil skipped); entries then carry
+  the fastest counts; nil or false skipped); entries then carry
   `known_time_used`. Without it, the entries are unchanged.
 
 ## [2.1.2] - 2026-12-05

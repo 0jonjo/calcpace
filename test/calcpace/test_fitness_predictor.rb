@@ -169,7 +169,7 @@ class TestFitnessPredictor < CalcpaceTest
 
   # --- known times (a prediction never slower than a time already run) ---
   def test_missing_known_time_is_ignored
-    entry = @calc.race_times_from_vo2max(40, races: %w[5k], known_times: { '5k' => nil })['5k']
+    entry = @calc.race_times_from_vo2max(40, races: %w[5k], known_times: { '5k' => nil, '10k' => false })['5k']
 
     refute entry[:known_time_used]
   end

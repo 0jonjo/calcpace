@@ -949,7 +949,8 @@ A prediction can be held to times the runner has already run. Pass recent
 ones in `known_times:` (race name => seconds or `HH:MM:SS`): a prediction never
 comes out slower than a time already run over the same race (matched by distance,
 so `'5k'`, `:'5K'` and `5` are one race; the fastest counts when one is given twice;
-a `nil` time is skipped). A known time holds up only its own race — the others keep
+a `nil` or `false` time is skipped). A known time is trusted as given, with no
+check that it is humanly possible, and holds up only its own race — the others keep
 their prediction — and every entry
 then says whether the known time replaced it.
 
@@ -991,8 +992,10 @@ What it cannot see, so an app knows what it is getting:
   45 s running and 15 s walking can pass as one stretch. The walked seconds still
   count in its time, so the estimate is only somewhat optimistic. With cadence,
   every walked second is seen.
-- **Small GPS jumps.** The jump test is absolute (6.5 m/s over 10 s): a jump of
-  20 m or so inside a 10 s window of steady running passes, and lifts the estimate.
+- **Small GPS jumps.** The jump test is absolute (6.5 m/s over 10 s), so a runner
+  at 3 m/s can absorb a jump of up to about 35 m per 10 s window unseen. One such
+  jump barely moves the estimate; a track that jumps again and again can lift it a
+  lot (32.7 to 61.6 in a test with a 20 m jump every 10 s).
 - **GPS drift while standing.** A watch drifting at 0.5 m/s during a long stop
   reads as walking, so a stretch with a long, drifting stop may be refused.
 
@@ -1080,8 +1083,10 @@ predicted the marathon time in the subgroups whose longest run reached 21 km
 race. The
 marathon is shown from 18 km, a little lower on purpose — a runner between cycles
 often sits a few km under their usual long run — and 30 km is the peak long run of
-common marathon plans. A race may also be given as its exact distance in km
-(`42.195`, `21.0975`, `5`); ultras and distances with no rule raise `ArgumentError`.
+common marathon plans. A race may also be given as a distance in km (`42.195`,
+`'21.1'`, `15`): it is graded by the shortest rule race it does not exceed, so
+15 km follows the 10 miles. Ultras and anything past the marathon raise
+`ArgumentError`.
 
 ---
 
