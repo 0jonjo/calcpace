@@ -57,6 +57,24 @@ class TestCurrentFitness < CalcpaceTest
     assert fitness.basis.first[:race]
   end
 
+  def test_best_exactly_fifteen_percent_above_stands_alone
+    assert_in_delta 50.6, @calc.current_fitness([{ vo2max: 50.6, confirmed: true }, { vo2max: 44.0 }]).vo2max
+  end
+
+  def test_floor_is_rounded
+    assert_in_delta 36.8, @calc.current_fitness([], fallback: [{ vo2max: 36.84567 }]).vo2max, 1e-9
+  end
+
+  def test_race_and_training_are_compared_as_shown
+    fitness = @calc.current_fitness([{ vo2max: 36.87, race: true }, { vo2max: 36.85 }])
+
+    assert fitness.basis.first[:race]
+  end
+
+  def test_keys_that_are_not_names_are_kept
+    assert_in_delta 40.0, @calc.current_fitness([{ 1 => 2, vo2max: 40.0 }]).vo2max
+  end
+
   def test_extra_keys_and_string_keys_travel_with_the_basis
     fitness = @calc.current_fitness([{ 'vo2max' => 40.0, 'id' => 7 }])
 

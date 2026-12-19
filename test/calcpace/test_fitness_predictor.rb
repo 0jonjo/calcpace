@@ -168,6 +168,25 @@ class TestFitnessPredictor < CalcpaceTest
   end
 
   # --- known times (a prediction never slower than a time already run) ---
+  def test_missing_known_time_is_ignored
+    entry = @calc.race_times_from_vo2max(40, races: %w[5k], known_times: { '5k' => nil })['5k']
+
+    refute entry[:known_time_used]
+  end
+
+  def test_fastest_of_repeated_known_times_wins
+    entry = @calc.race_times_from_vo2max(36.8, races: %w[5k], known_times: { '5k' => 1200, '5K' => 1900 })['5k']
+
+    assert_in_delta 1200.0, entry[:time]
+  end
+
+  def test_known_time_matches_the_race_by_distance
+    times = @calc.race_times_from_vo2max(36.8, races: [5, '5k'], known_times: { 5 => 1200 })
+
+    assert_in_delta 1200.0, times['5'][:time]
+    assert_in_delta 1200.0, times['5k'][:time]
+  end
+
   def test_known_time_faster_than_the_prediction_wins
     times = @calc.race_times_from_vo2max(36.8, races: %w[5k 10k], known_times: { '5k' => 1500 })
 

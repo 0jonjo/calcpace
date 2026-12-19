@@ -40,12 +40,16 @@ module CurrentFitness
   # best was more often a data error than a better day.
   ALONE_MARGIN = 0.15
 
+  # Float slack, so a best exactly ALONE_MARGIN above the second stands alone
+  MARGIN_TOLERANCE = 1e-9
+  private_constant :MARGIN_TOLERANCE
+
   # How many of the best estimates are averaged when none stands alone
   BEST_EVIDENCE = 2
 
   # Reads the current fitness from the best evidence
   #
-  # @param evidence [Array<Hash>] one hash per run: :vo2max (Numeric, required),
+  # @param evidence [Array<Hash>] one hash per run: :vo2max (a number or numeric string, required),
   #   :race (true for a race — only true counts, not 'true' or 1), :confirmed (true when something confirms a hard
   #   effort — a heart rate, the runner's own word), plus any key the caller
   #   wants back in the basis. String keys are accepted
@@ -63,7 +67,7 @@ module CurrentFitness
     return CurrentFitnessResult.new(reading[0], reading[1], false) if reading
 
     floor = plausible_evidence(fallback).max_by { |item| item[:vo2max] }
-    floor && CurrentFitnessResult.new(floor[:vo2max], [floor], true)
+    floor && CurrentFitnessResult.new(floor[:vo2max].round(1), [floor], true)
   end
 
   # Whether a run's average heart rate confirms a hard effort
@@ -93,7 +97,7 @@ module CurrentFitness
     from_others = others_reading(others)
     best_race = races.max_by { |item| item[:vo2max] }
     return from_others unless best_race
-    return from_others if from_others && from_others[0] > best_race[:vo2max]
+    return from_others if from_others && from_others[0] > best_race[:vo2max].round(1)
 
     [best_race[:vo2max].round(1), [best_race]]
   end
@@ -110,7 +114,7 @@ module CurrentFitness
   def stands_alone?(top)
     return true if top.size == 1
 
-    top.first[:confirmed] == true && top.first[:vo2max] <= top.last[:vo2max] * (1 + ALONE_MARGIN)
+    top.first[:confirmed] == true && top.first[:vo2max] <= (top.last[:vo2max] * (1 + ALONE_MARGIN)) + MARGIN_TOLERANCE
   end
 
   def plausible_evidence(items)
@@ -121,7 +125,7 @@ module CurrentFitness
   def normalized_evidence(item)
     raise ArgumentError, "Each piece of evidence must be a Hash (got #{item.inspect})" unless item.is_a?(Hash)
 
-    evidence = item.transform_keys(&:to_sym)
+    evidence = item.transform_keys { |key| key.respond_to?(:to_sym) ? key.to_sym : key }
     vo2max = Float(evidence[:vo2max], exception: false)
     raise ArgumentError, "Evidence needs a numeric :vo2max (got #{evidence[:vo2max].inspect})" unless vo2max
 

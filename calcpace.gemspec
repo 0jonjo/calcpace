@@ -16,8 +16,9 @@ Gem::Specification.new do |spec|
                        'GPS track analysis (Haversine, elevation gain, per-km splits, ' \
                        'Minetti grade-adjusted pace), heat, humidity, and altitude adjustments, ' \
                        'age grading (2025 road tables), VO2max estimation (Daniels & Gilbert) ' \
-                       'with FRIEND age/sex norms, and personalized training zones ' \
-                       '(Daniels paces & Karvonen heart-rate zones).'
+                       'with FRIEND age/sex norms, current fitness from the best evidence ' \
+                       '(best continuous effort inside a recording, race readiness by longest run), ' \
+                       'and personalized training zones (Daniels paces & Karvonen heart-rate zones).'
   spec.homepage      = 'https://github.com/0jonjo/calcpace'
   spec.metadata['homepage_uri'] = 'https://calcpace.app'
   spec.metadata['source_code_uri'] = spec.homepage

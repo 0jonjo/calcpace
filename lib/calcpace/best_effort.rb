@@ -77,9 +77,13 @@ module BestEffort
   # a GPS jump: nothing covers ground in no time, and a few metres is rounding.
   ZERO_TIME_JUMP_M = 10
 
-  # FIT files and Strava count the steps of one foot. Nobody runs at 110 steps
-  # a minute, so a median under this is a per-leg cadence and is doubled.
-  PER_LEG_CADENCE_CEILING = 110
+  # FIT files and Strava count the steps of one foot: running reads 75–95. A
+  # recording whose median cadence is under this, and whose median moving speed
+  # is a running speed, holds per-leg values and is doubled. Walking sits at
+  # 100–130 steps a minute counted on both feet, so it is never doubled by the
+  # cadence alone, and a slow walk counted per leg is not doubled either, as its
+  # speed is a walking one.
+  PER_LEG_CADENCE_CEILING = 100
 
   # Finds the best continuous effort inside a recorded run
   #
@@ -91,9 +95,10 @@ module BestEffort
   # @param distances_m [Array<Numeric>] stretch lengths to search, in metres
   # @return [BestEffortResult, nil] the stretch worth the highest VO2max, or nil
   #   when the run holds no clean stretch of any of the distances
-  # @raise [Calcpace::Error] if the series differ in length, hold a non-numeric
-  #   entry or go backwards
+  # @raise [Calcpace::Error] if the series differ in length, hold an entry that is
+  #   not a finite real number, or go backwards
   # @raise [Calcpace::NonPositiveInputError] if a searched distance is not positive
+  # @raise [ArgumentError] if a searched distance is not a number
   #
   # @example A steady 5 km at 4:10/km
   #   time = (0..1300).to_a
@@ -184,9 +189,7 @@ module BestEffort
       @glitch_total = running_total(glitch_flags)
     end
 
-    def size
-      time.size
-    end
+    def size = time.size
 
     # The earliest sample at or after last that closes meters from first, or nil
     def closing_sample(first, last, meters)
@@ -217,7 +220,7 @@ module BestEffort
 
     def check_series(values, name)
       values.each do |value|
-        next if value.is_a?(Numeric) && value.finite?
+        next if value.is_a?(Numeric) && value.real? && value.finite?
 
         raise Calcpace::Error, "Every #{name} entry must be a finite number (got #{value.inspect})"
       end
@@ -295,10 +298,19 @@ module BestEffort
       per_leg?(values) ? values.map { |steps| steps * 2 } : values
     end
 
+    # Per-leg when the median cadence is too low for steps on both feet and the
+    # median moving speed is a running one
     def per_leg?(values)
-      moving = values.select(&:positive?).sort
-      moving.any? && moving[moving.size / 2] < PER_LEG_CADENCE_CEILING
+      steps = median(values.select(&:positive?))
+      steps && steps < PER_LEG_CADENCE_CEILING && median(moving_speeds).to_f >= WALK_SPEED_MPS
     end
+
+    def moving_speeds
+      time.each_index.reject { |sample| @moving[sample].zero? }
+          .map { |sample| (distance[sample] - distance[sample - 1]) / @moving[sample].to_f }
+    end
+
+    def median(values) = values.empty? ? nil : values.sort[values.size / 2]
 
     def running_total(values)
       values.each_with_object([0]) { |value, totals| totals << (totals.last + value) }

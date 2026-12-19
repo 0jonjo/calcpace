@@ -47,6 +47,16 @@ class TestRaceReadiness < CalcpaceTest
     assert_raises(ArgumentError) { @calc.race_readiness('marathon', Float::NAN) }
   end
 
+  def test_race_given_as_a_distance
+    assert_equal :noted, @calc.race_readiness(21.0975, 12)
+    assert_equal :hidden, @calc.race_readiness(42.195, 12)
+    assert_equal :ready, @calc.race_readiness(5, 0)
+  end
+
+  def test_distance_with_no_rule_raises
+    assert_raises(ArgumentError) { @calc.race_readiness(15, 5) }
+  end
+
   def test_negative_longest_run_raises
     assert_raises(ArgumentError) { @calc.race_readiness('marathon', -1) }
   end

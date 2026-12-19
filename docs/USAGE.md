@@ -947,7 +947,10 @@ raise `ArgumentError` — beyond that range the model stops describing running.
 
 A prediction can be held to times the runner has already run. Pass recent
 ones in `known_times:` (race name => seconds or `HH:MM:SS`): a prediction never
-comes out slower than a time already run over the same race, and every entry
+comes out slower than a time already run over the same race (matched by distance,
+so `'5k'`, `:'5K'` and `5` are one race; the fastest counts when one is given twice;
+a `nil` time is skipped). A known time holds up only its own race — the others keep
+their prediction — and every entry
 then says whether the known time replaced it.
 
 ```ruby
@@ -975,11 +978,23 @@ VO2max. A stretch must last at least 6 minutes (Daniels & Gilbert hold from abou
 3.5), may hold at most a minute of walking, and is refused if it contains a GPS
 jump (faster than 6.5 m/s over 10 s, or ground covered in no time). A sample with a
 cadence is walking under 140 steps a minute (per-leg cadence, as FIT and Strava
-record it, is recognised and doubled); without one, when the moving speed around
-it is under 1.9 m/s — just under the ~2.0 m/s walk-to-run transition (Hreljac,
-1993). Speed is read over moving time, so a stop at a light is a pause, not a walk;
-its seconds still count against the stretch. Without cadence the walking count is
-approximate by a few seconds at each end of a walk.
+record it, is recognised by a median under 100 at a running speed and doubled);
+without one, when the moving speed around it (±10 s) is under 1.9 m/s — just under
+the ~2.0 m/s walk-to-run transition (Hreljac, 1993). Speed is read over moving time,
+so a stop at a light is a pause, not a walk; its seconds still count against the
+stretch.
+
+What it cannot see, so an app knows what it is getting:
+
+- **Short walk breaks without cadence.** The ±10 s speed window averages a walk
+  shorter than about 15 s with the running around it, so a run/walk session of
+  45 s running and 15 s walking can pass as one stretch. The walked seconds still
+  count in its time, so the estimate is only somewhat optimistic. With cadence,
+  every walked second is seen.
+- **Small GPS jumps.** The jump test is absolute (6.5 m/s over 10 s): a jump of
+  20 m or so inside a 10 s window of steady running passes, and lifts the estimate.
+- **GPS drift while standing.** A watch drifting at 0.5 m/s during a long stop
+  reads as walking, so a stretch with a long, drifting stop may be refused.
 
 ```ruby
 time     = (0..1300).to_a             # one sample a second
@@ -1059,11 +1074,14 @@ calc.race_readiness('marathon', 18.7, distance_unit: :mi) # => :ready
 | 10 miles | always | 11 km |
 | Up to 10 km | always | always |
 
-In the Hokkaido Marathon study, recreational runners' training only predicted their
-time in the subgroups whose longest run reached 21 km (Yamaguchi et al., 2023). The
+In the Hokkaido Marathon study (494 male finishers), monthly training volume only
+predicted the marathon time in the subgroups whose longest run reached 21 km
+(Yamaguchi et al., 2023): without that base the training says little about the
+race. The
 marathon is shown from 18 km, a little lower on purpose — a runner between cycles
 often sits a few km under their usual long run — and 30 km is the peak long run of
-common marathon plans. Ultras have no rule and raise `ArgumentError`.
+common marathon plans. A race may also be given as its exact distance in km
+(`42.195`, `21.0975`, `5`); ultras and distances with no rule raise `ArgumentError`.
 
 ---
 

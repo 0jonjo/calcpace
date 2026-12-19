@@ -99,6 +99,22 @@ class TestBestEffort < CalcpaceTest
     assert_in_delta 1000.0, effort.seconds, 0.1
   end
 
+  def test_walking_at_an_ordinary_cadence_is_not_doubled
+    time = (0..4000).to_a
+
+    assert_nil @calc.best_effort(time: time, distance: time.map { |s| s * 1.7 }, cadence: time.map { 105 })
+  end
+
+  def test_a_slow_walk_is_not_read_as_per_leg_running
+    time = (0..4000).to_a
+
+    assert_nil @calc.best_effort(time: time, distance: time.map { |s| s * 1.3 }, cadence: time.map { 90 })
+  end
+
+  def test_complex_entries_raise
+    assert_raises(Calcpace::Error) { @calc.best_effort(time: [0, 1, Complex(2, 1)], distance: [0.0, 3.0, 6.0]) }
+  end
+
   def test_per_leg_cadence_is_doubled
     run = series([1700, 3.0, 85])
 

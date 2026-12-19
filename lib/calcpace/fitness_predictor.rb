@@ -92,8 +92,10 @@ module FitnessPredictor
   #   the runner did is evidence the formula cannot overrule, and a prediction
   #   slower than it reads as an error. Pass only recent times (the caller picks
   #   the window), so an old best stops holding the prediction up on its own.
-  #   Keys are matched to the races requested after the same normalisation
-  #   ('5K', :'5k' and '5k' are one race); a key naming no requested race is ignored.
+  #   Keys are matched to the races requested by distance ('5K', :'5k', '5k' and
+  #   5 are one race); when one race is given twice the fastest time counts; a nil
+  #   time is skipped; a key naming no requested race is ignored. A known time
+  #   only holds up its own race: it does not move the others.
   #   With known_times, every entry also carries known_time_used: true when the
   #   known time replaced the prediction
   # @return [Hash{String => Hash}] race name => { time: seconds,
@@ -113,9 +115,8 @@ module FitnessPredictor
     known = normalized_known_times(known_times)
 
     Array(races || DEFAULT_RACES).to_h do |race|
-      key = normalize_race_key(race)
-      entry = race_time_entry(vo2max, race, meters, known && known[key])
-      [key, known ? entry : entry.except(:known_time_used)]
+      entry = race_time_entry(vo2max, race, meters, known && known[known_time_key(race)])
+      [normalize_race_key(race), known ? entry : entry.except(:known_time_used)]
     end
   end
 
@@ -135,15 +136,24 @@ module FitnessPredictor
     }
   end
 
-  # race key => seconds, or nil when no known times were given
+  # race distance => fastest known seconds, or nil when no known times were given.
+  # Races are matched by distance, so '5k', :'5K' and 5 are one race; a nil
+  # time (no time over that distance yet) is skipped.
   def normalized_known_times(known_times)
     return nil if known_times.nil?
     raise ArgumentError, 'known_times must be a Hash of race => time' unless known_times.is_a?(Hash)
 
-    known_times.to_h do |race, time|
-      race_distance(race) # an unknown race raises here
-      [normalize_race_key(race), known_time_seconds(time)]
+    known_times.each_with_object({}) do |(race, time), fastest|
+      key = known_time_key(race) # an unknown race raises here
+      next if time.nil?
+
+      seconds = known_time_seconds(time)
+      fastest[key] = [fastest[key], seconds].compact.min
     end
+  end
+
+  def known_time_key(race)
+    race_distance(race).to_f.round(4)
   end
 
   def known_time_seconds(time)
