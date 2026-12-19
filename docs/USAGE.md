@@ -19,6 +19,7 @@ the code returns. Back to the [README](https://github.com/0jonjo/calcpace#readme
 - [Lap Analysis](#lap-analysis)
 - [Stride & Cadence](#stride--cadence)
 - [Fitness Predictor (race times from VO2max)](#fitness-predictor-race-times-from-vo2max)
+- [Current Fitness (best evidence)](#current-fitness-best-evidence)
 - [Other Utilities](#other-utilities)
 - [Errors](#errors)
 
@@ -943,6 +944,149 @@ calc.estimate_vo2max(5.0, calc.predict_time_from_vo2max(50, '5k')) # => 50.0
 Predictions match Daniels' published VDOT table within a few seconds for the shorter
 races and about a minute for the marathon. VO2max values outside 10–100 ml/kg/min
 raise `ArgumentError` — beyond that range the model stops describing running.
+
+A prediction can be held to times the runner has already run. Pass recent
+ones in `known_times:` (race name => seconds or `HH:MM:SS`): a prediction never
+comes out slower than a time already run over the same race (matched by distance,
+so `'5k'`, `:'5K'` and `5` are one race; the fastest counts when one is given twice;
+a `nil` or `false` time is skipped). A known time is trusted as given, with no
+check that it is humanly possible, and holds up only its own race — the others keep
+their prediction — and every entry
+then says whether the known time replaced it.
+
+```ruby
+calc.race_times_from_vo2max(36.8, races: %w[5k], known_times: { '5k' => 1500 })['5k'][:time] # => 1500.0
+calc.race_times_from_vo2max(36.8, races: %w[5k], known_times: { '5k' => '00:25:00' })['5k']
+# => { time: 1500.0, time_clock: "00:25:00", pace: 300.0, pace_clock: "00:05:00", known_time_used: true }
+```
+
+---
+
+## Current Fitness (best evidence)
+
+Most runs are not all-out, and a VO2max read from a run's average pace says how
+easy the day was, not what the runner can do. Every race predictor (Riegel,
+Daniels/VDOT, Cameron) starts from a maximal result. These methods read fitness
+from the best evidence instead, and say when a long-race prediction is worth
+showing. The gem never picks the runs: the caller decides which are recent enough
+(three months, for instance) and passes them in.
+
+### Best effort inside a recording
+
+`best_effort` finds the fastest continuous stretch of 5, 3 or 2 km in a time
+(seconds) and cumulative distance (metres) series, the one worth the highest
+VO2max. A stretch must last at least 6 minutes (Daniels & Gilbert hold from about
+3.5), may hold at most a minute of walking, and is refused if it contains a GPS
+jump (faster than 6.5 m/s over 10 s, or ground covered in no time). A sample with a
+cadence is walking under 140 steps a minute (per-leg cadence, as FIT and Strava
+record it, is recognised by a median under 100 at a running speed and doubled);
+without one, when the moving speed around it (±10 s) is under 1.9 m/s — just under
+the ~2.0 m/s walk-to-run transition (Hreljac, 1993). Speed is read over moving time,
+so a stop at a light is a pause, not a walk; its seconds still count against the
+stretch.
+
+What it cannot see, so an app knows what it is getting:
+
+- **Short walk breaks without cadence.** The ±10 s speed window averages a walk
+  shorter than about 15 s with the running around it, so a run/walk session of
+  45 s running and 15 s walking can pass as one stretch. The walked seconds still
+  count in its time, so the estimate is only somewhat optimistic. With cadence,
+  every walked second is seen.
+- **Small GPS jumps.** The jump test is absolute (6.5 m/s over 10 s), so a runner
+  at 3 m/s can absorb a jump of up to about 35 m per 10 s window unseen. One such
+  jump barely moves the estimate; a track that jumps again and again can lift it a
+  lot (32.7 to 61.6 in a test with a 20 m jump every 10 s).
+- **GPS drift while standing.** A watch drifting at 0.5 m/s during a long stop
+  reads as walking, so a stretch with a long, drifting stop may be refused.
+
+```ruby
+time     = (0..1300).to_a             # one sample a second
+distance = time.map { |s| s * 4.0 }   # a steady 4:10/km
+effort   = calc.best_effort(time: time, distance: distance)
+effort.distance_m # => 5000
+effort.seconds    # => 1250.0
+effort.vo2max     # => 47.5
+
+# 15 min running at 3.0 m/s, 3 min walking at 1.3 m/s, 12 min running at 3.0 m/s
+time     = (0..1800).to_a
+distance = time.map { |s| s < 900 ? s * 3.0 : (s < 1080 ? 2700 + ((s - 900) * 1.3) : 2934 + ((s - 1080) * 3.0)) }
+effort   = calc.best_effort(time: time, distance: distance)
+effort.distance_m # => 2000   (no 3 or 5 km stretch without the walk)
+
+calc.best_time_for_distance(time: time, distance: distance, distance_m: 5000)
+# => 1768.6   (walking counts here: it is the time the runner already covered 5 km in)
+```
+
+`best_effort` returns a `BestEffortResult` (`distance_m`, `seconds`, `vo2max`,
+`start_index`, `end_index`), or `nil` when no clean stretch exists.
+
+### One number for current fitness
+
+`current_fitness` takes one hash per run — `:vo2max`, plus `race: true` for a race
+and `confirmed: true` when something confirms a hard effort — and applies one rule:
+
+1. Estimates outside 10–100 ml/kg/min are dropped.
+2. Of the runs that are not races, the best two are taken. The best stands alone when
+   it is the only one, or when it is confirmed and no more than 15% above the second;
+   otherwise the two are averaged (one estimate far above the rest is more often a
+   data error than a breakthrough).
+3. A race sets the number when it is at least as high — a race read lower than the training
+   around it (a trail, a hot day) does not pull the number down.
+4. With no evidence, the best `fallback:` estimate is returned as a floor.
+
+```ruby
+calc.current_fitness([{ vo2max: 36.8 }, { vo2max: 33.0 }]).vo2max                  # => 34.9
+calc.current_fitness([{ vo2max: 36.8, confirmed: true }, { vo2max: 33.0 }]).vo2max # => 36.8
+calc.current_fitness([{ vo2max: 52.0, confirmed: true }, { vo2max: 40.0 }]).vo2max # => 46.0
+calc.current_fitness([{ vo2max: 20.0, race: true }, { vo2max: 30.0 }]).vo2max      # => 30.0
+calc.current_fitness([], fallback: [{ vo2max: 17.5 }]).floor                       # => true
+
+calc.effort_confirmed_by_heart_rate?(168, 190) # => true   (at least 88% of max)
+calc.effort_confirmed_by_heart_rate?(150, 190) # => false
+```
+
+The result is a `CurrentFitnessResult` (`vo2max`, `basis`, `floor`); `basis` holds
+the evidence the number was read from, with every key the caller sent, so an app can
+say which run it came from. Only `true` marks a race or a confirmation (not `'true'`
+or `1`). The 88% is of maximum heart rate, not of heart-rate reserve, and sits above
+the 85% the gem already reads as sub-maximal. The 88% and the 15% are our own
+values, set by measuring the rule on real accounts, not taken from a study.
+
+### Is a race prediction worth showing?
+
+A prediction from VO2max assumes the runner is trained for the distance. For a
+runner whose longest run is 8 km that is optimistic at the half and misleading at the
+marathon. `race_readiness` grades a race by the longest recent run:
+
+```ruby
+calc.race_readiness('marathon', 12.0)                   # => :hidden
+calc.race_readiness('marathon', 21.1)                   # => :noted
+calc.race_readiness('marathon', 30.0)                   # => :ready
+calc.race_readiness('half_marathon', 8.0)               # => :noted
+calc.race_readiness('half_marathon', 15.0)              # => :ready
+calc.race_readiness('10k', 0)                           # => :ready
+calc.race_readiness('marathon', 18.7, distance_unit: :mi) # => :ready
+```
+
+`:noted` means show it with a note that it assumes the long runs are still to come.
+
+| Race | Shown from | Without a note from |
+| --- | --- | --- |
+| Marathon | 18 km | 30 km |
+| Half marathon | always | 15 km |
+| 10 miles | always | 11 km |
+| Up to 10 km | always | always |
+
+In the Hokkaido Marathon study (494 male finishers), monthly training volume only
+predicted the marathon time in the subgroups whose longest run reached 21 km
+(Yamaguchi et al., 2023): without that base the training says little about the
+race. The
+marathon is shown from 18 km, a little lower on purpose — a runner between cycles
+often sits a few km under their usual long run — and 30 km is the peak long run of
+common marathon plans. A race may also be given as a distance in km (`42.195`,
+`'21.1'`, `15`): it is graded by the shortest rule race it does not exceed, so
+15 km follows the 10 miles. Ultras and anything past the marathon raise
+`ArgumentError`.
 
 ---
 

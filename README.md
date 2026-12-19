@@ -19,7 +19,7 @@ A Ruby gem for runners: pace, time, and distance calculations, unit conversions,
 ## Installation
 
 ```ruby
-gem 'calcpace', '~> 2.1'
+gem 'calcpace', '~> 2.2'
 ```
 
 ## Quick tour
@@ -35,6 +35,8 @@ calc.race_splits('10k', target_time: '00:40:00', split_distance: '5k', strategy:
 calc.estimate_vo2max(10.0, '00:40:00')                   # => 51.9
 calc.age_grade(10.0, '00:45:00', age: 55, sex: :male)[:age_grade_percent]  # => 68.9
 calc.training_paces(50.0)[:threshold].fast_clock         # => "00:04:15"
+calc.current_fitness([{ vo2max: 36.8, confirmed: true }, { vo2max: 33.0 }]).vo2max  # => 36.8
+calc.race_readiness('marathon', 12.0)                    # => :hidden
 ```
 
 ## What's in it
@@ -56,7 +58,8 @@ Every method, with examples, is in the **[usage guide](https://github.com/0jonjo
 | [Training zones](https://github.com/0jonjo/calcpace/blob/main/docs/USAGE.md#training-zones) | Daniels paces, Karvonen and %HRmax zones, time in zones |
 | [Lap analysis](https://github.com/0jonjo/calcpace/blob/main/docs/USAGE.md#lap-analysis) | Reads an interval session (reps, work and rest paces) from laps |
 | [Stride & cadence](https://github.com/0jonjo/calcpace/blob/main/docs/USAGE.md#stride--cadence) | Stride length from pace and cadence, and back |
-| [Fitness predictor](https://github.com/0jonjo/calcpace/blob/main/docs/USAGE.md#fitness-predictor-race-times-from-vo2max) | Race times from a VO2max |
+| [Fitness predictor](https://github.com/0jonjo/calcpace/blob/main/docs/USAGE.md#fitness-predictor-race-times-from-vo2max) | Race times from a VO2max, never slower than a time already run |
+| [Current fitness](https://github.com/0jonjo/calcpace/blob/main/docs/USAGE.md#current-fitness-best-evidence) | Best continuous effort in a recording (no walking, no GPS jumps), one fitness number from the best evidence, and whether a marathon or half prediction is worth showing |
 | [Other utilities](https://github.com/0jonjo/calcpace/blob/main/docs/USAGE.md#other-utilities) and [errors](https://github.com/0jonjo/calcpace/blob/main/docs/USAGE.md#errors) | Helpers and the error classes |
 
 ## Testing
